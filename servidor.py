@@ -1,29 +1,40 @@
 import socket
+import threading
 
-def servidor():
-    host = '0.0.0.0'  # Escucha en todas las interfaces
-    port = 12345      # Puerto para escuchar
+HOST = '0.0.0.0'
+PORT = 5000
 
-    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server_socket.bind((host, port))
-    server_socket.listen(1)  # Espera 1 conexión
-
-    print(f"Servidor escuchando en {host}:{port}")
-
-    conn, addr = server_socket.accept()
-    print(f"Conexión establecida con {addr}")
+def manejar_cliente(conn, addr):
+    print("Conectado por:", addr)
 
     while True:
-        data = conn.recv(1024)  # Recibe hasta 1024 bytes
-        if not data:
+        try:
+            mensaje = conn.recv(1024).decode()
+            if not mensaje:
+                break
+
+            print(f"Mensaje de {addr}: {mensaje}")
+
+            respuesta = "Mensaje recibido por el servidor"
+            conn.send(respuesta.encode())
+
+        except:
             break
-        print(f"Mensaje recibido: {data.decode()}")
-        # Puedes responder aquí si quieres:
-        # conn.sendall(b"Mensaje recibido")
 
+    print("Cliente desconectado:", addr)
     conn.close()
-    server_socket.close()
 
-if __name__ == "__main__":
-    servidor()
 
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind((HOST, PORT))
+server.listen()
+
+print("Servidor esperando conexiones...")
+
+while True:
+    conn, addr = server.accept()
+
+    hilo = threading.Thread(target=manejar_cliente, args=(conn, addr))
+    hilo.start()
+
+    print("Clientes conectados:", threading.active_count() - 1)
